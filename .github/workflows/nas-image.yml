@@ -37,7 +37,7 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Verify startup as the NAS user without production data
         run: |
-          docker run -d --name nas-smoke --tmpfs /data:uid=568,gid=568,mode=0770 ghcr.io/guptafox/adventureland-party-console:latest
+          docker run -d --name nas-smoke --env HOME=/data --tmpfs /data:uid=568,gid=568,mode=0770 ghcr.io/guptafox/adventureland-party-console:latest
           for attempt in $(seq 1 60); do
             state=$(docker inspect --format '{{.State.Health.Status}}' nas-smoke)
             if [ "$state" = healthy ]; then

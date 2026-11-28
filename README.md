@@ -174,6 +174,10 @@ docker compose up -d --build
 
 State is local data; cloning or pushing Git does not transfer it.
 
+For the full NAS migration, including credentials, metrics, game files, and TLS
+material, see [NAS migration](docs/nas-migration.md). The settings import below
+transfers a smaller subset of state.
+
 | Installation | State file |
 | --- | --- |
 | Windows/local | `.caracal/localStorage/caraGarage.jsonl` inside the checkout |

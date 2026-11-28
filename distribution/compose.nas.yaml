@@ -9,6 +9,7 @@ services:
     stop_grace_period: 30s
     environment:
       TZ: America/Chicago
+      HOME: /data
       AL_DATA_DIR: /data
       AL_PUBLIC_URL: http://10.5.1.217:31011
       AL_HTTP_PUBLIC_PORT: "31011"

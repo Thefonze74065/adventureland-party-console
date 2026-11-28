@@ -1,6 +1,10 @@
-# Proposed NAS migration
+# NAS migration
 
-Status: deployment plan approved, including removal of obsolete dataset contents.
+Status: deployed on 2026-11-28. All 56 transferred files passed SHA-256 checks
+before startup (286,945,875 bytes). The container runs as 568:568, is healthy,
+and all four saved headless slots reconnected. HTTP and HTTPS health checks
+passed. Local development startup was verified with no account configured and
+no character processes.
 
 ## Deployment
 
@@ -25,7 +29,7 @@ writable by UID 568: startup writes `.caracal/config.js`, and the stock image
 owns `/app` as UID 1000. CI verifies startup with UID 568 and temporary data
 before publishing. The ordinary release target is unchanged.
 
-Planned dashboard: `http://10.5.1.217:31011`; client HTTPS: port 31012. No LAN
+Dashboard: `http://10.5.1.217:31011`; client HTTPS: port 31012. No LAN
 domain or SSO change is included. Verify both ports are still free immediately
 before deployment. Use Watchtower for image updates; the app's Docker updater
 and Docker socket mount are unnecessary for this deployment.
@@ -33,8 +37,8 @@ and Docker socket mount are unnecessary for this deployment.
 ## Full data transfer
 
 The source installation is `/home/thefonze7/Projects/adventureland-party-console`.
-Its native host is currently running from that directory. This T3 worktree
-contains source code but does not contain the live data.
+Its former production state has been moved to a private local backup. This T3
+worktree contains source code but does not contain the live data.
 
 1. Prepare and validate the published image and stack while the local bot runs.
 2. Stop the native hosting launcher gracefully and verify its coordinator and
@@ -70,12 +74,20 @@ machine's loader URL need the destination URL.
 
 ## Development and rollback
 
-Keep the source checkout for development with a fresh, separate data directory
-and separate `.caracal` storage. Do not reconnect it to production credentials
-or reuse the production character roster. The clean T3 worktree is suitable
-for this separation. Retain the old production data as a private backup and
-prevent the old launcher from being used accidentally after cutover.
+The original source checkout now has fresh, separate data directories and no
+production credentials or character state. Start development with
+`./scripts/start-console.sh`; the startup check was stopped after verification.
+Do not reconnect it to production credentials or reuse the production character
+roster. This clean T3 worktree is also suitable for separate development.
 
-If validation fails, stop the NAS service and confirm its character processes
-have exited before restarting the old local launcher. Never run both against
-the production characters. Do not delete the NAS dataset or the local backup.
+The private backup is under `~/.local/share/adventureland-migration/20261128-123629`.
+It includes a complete archive, original directories under `source-original`,
+the staged data, and the checksum manifest. Keep it private; it contains account
+credentials and TLS keys. The original checkout's
+`.build/hosting-data/MIGRATED.txt` records the backup location.
+
+For rollback, stop the NAS service and confirm its character processes have
+exited. Move the fresh local development directories aside, then restore the
+original paths from `source-original` before restarting the local launcher.
+Never run both against the production characters. Do not delete the NAS dataset
+or the local backup.
