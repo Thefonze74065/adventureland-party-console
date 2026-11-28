@@ -1,0 +1,29 @@
+name: party-console
+services:
+  party-console:
+    # Publish the fork's NAS image before applying this deployment.
+    image: ghcr.io/guptafox/adventureland-party-console:latest
+    container_name: party-console
+    user: "568:568"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      TZ: America/Chicago
+      HOME: /data
+      AL_DATA_DIR: /data
+      AL_PUBLIC_URL: http://10.5.1.217:31011
+      AL_HTTP_PUBLIC_PORT: "31011"
+      AL_HTTPS_PUBLIC_PORT: "31012"
+      AL_DATA_URL: https://aldata.earthiverse.ca
+    ports:
+      - "10.5.1.217:31011:3010"
+      - "10.5.1.217:31012:3443"
+    volumes:
+      - /mnt/Main/App_Storage/adventureland/data:/data
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

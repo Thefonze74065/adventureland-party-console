@@ -71,5 +71,12 @@ ENV NODE_ENV=production AL_DEBUG_INSTANCE=1 AL_DATA_DIR=/data AL_HOST=0.0.0.0 AL
 HEALTHCHECK --interval=3s --timeout=3s --start-period=300s CMD node -e "fetch('http://127.0.0.1:3010/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "tools/debug/instance.mts"]
 
+# TrueNAS apps run as UID/GID 568. Hosting writes generated config and caches
+# under /app as well as /data, so prepare both before dropping privileges.
+FROM production AS nas
+USER root
+RUN chown -R 568:568 /app /data
+USER 568:568
+
 # Preserve the ordinary image as the default docker build target.
 FROM production AS release

@@ -1,0 +1,55 @@
+name: Publish NAS image
+on:
+  push:
+    branches: [deploy/nas]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: nas-image
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'GuptaFox/adventureland-party-console'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: .
+          target: nas
+          load: true
+          tags: ghcr.io/guptafox/adventureland-party-console:latest
+          build-args: |
+            RELEASE_VERSION=1.4.${{ github.run_number }}
+            RELEASE_COMMIT=${{ github.sha }}
+            RELEASE_REPOSITORY=GuptaFox/adventureland-party-console
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify startup as the NAS user without production data
+        run: |
+          docker run -d --name nas-smoke --env HOME=/data --tmpfs /data:uid=568,gid=568,mode=0770 ghcr.io/guptafox/adventureland-party-console:latest
+          for attempt in $(seq 1 60); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' nas-smoke)
+            if [ "$state" = healthy ]; then
+              docker stop nas-smoke
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs nas-smoke
+          exit 1
+      - name: Publish verified image
+        run: |
+          docker tag ghcr.io/guptafox/adventureland-party-console:latest ghcr.io/guptafox/adventureland-party-console:sha-${{ github.sha }}
+          docker push ghcr.io/guptafox/adventureland-party-console:sha-${{ github.sha }}
+          docker push ghcr.io/guptafox/adventureland-party-console:latest
